@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Patient Case Taking Software</title>
+  <style>
+    /* ── Reset & Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f0f4f8;
+      color: #1a202c;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, #1a73e8 0%, #0d47a1 100%);
+      color: #fff;
+      padding: 20px 32px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    header .logo {
+      width: 44px; height: 44px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+    }
+    header h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: 0.5px; }
+    header p  { font-size: 0.82rem; opacity: 0.8; }
+
+    /* ── Layout ── */
+    .container {
+      max-width: 1100px;
+      margin: 32px auto;
+      padding: 0 20px;
+    }
+
+    /* ── Tab Nav ── */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      padding: 10px 22px;
+      border: 2px solid #1a73e8;
+      background: #fff;
+      color: #1a73e8;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+    .tab-btn:hover  { background: #e8f0fe; }
+    .tab-btn.active { background: #1a73e8; color: #fff; }
+
+    /* ── Card ── */
+    .card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 28px 32px;
+      box-shadow: 0 2px 16px rgba(0,0,0,0.08);
+    }
+    .card h2 {
+      font-size: 1.15rem;
+      color: #0d47a1;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ── Tab Panels ── */
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* ── Form ── */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-group label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #555;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      padding: 10px 12px;
+      border: 1.5px solid #dde3ec;
+      border-radius: 8px;
+      font-size: 0.93rem;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      font-family: inherit;
+      background: #fafbfd;
+    }
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+      outline: none;
+      border-color: #1a73e8;
+      box-shadow: 0 0 0 3px rgba(26,115,232,0.12);
+      background: #fff;
+    }
+    .form-group textarea { resize: vertical; min-height: 76px; }
+
+    /* ── Buttons ── */
+    .btn {
+      padding: 11px 26px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.93rem;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+    .btn-primary { background: #1a73e8; color: #fff; }
+    .btn-primary:hover { background: #1558b0; transform: translateY(-1px); }
+    .btn-secondary { background: #e8f0fe; color: #1a73e8; }
+    .btn-secondary:hover { background: #d2e3fc; }
+    .btn-danger  { background: #fce8e6; color: #c5221f; }
+    .btn-danger:hover  { background: #f5c6c5; }
+    .form-actions { margin-top: 22px; display: flex; gap: 10px; }
+
+    /* ── Toast / Alert ── */
+    #toast {
+      position: fixed;
+      top: 24px; right: 24px;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+      opacity: 0;
+      transform: translateY(-10px);
+      transition: all 0.3s;
+      z-index: 9999;
+      pointer-events: none;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+    #toast.success { background: #e6f4ea; color: #1e8e3e; border: 1.5px solid #81c995; }
+    #toast.error   { background: #fce8e6; color: #c5221f; border: 1.5px solid #f28b82; }
+
+    /* ── Search bar ── */
+    .search-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+    .search-bar input {
+      flex: 1;
+      padding: 10px 14px;
+      border: 1.5px solid #dde3ec;
+      border-radius: 8px;
+      font-size: 0.93rem;
+      font-family: inherit;
+      transition: border-color 0.2s;
+    }
+    .search-bar input:focus {
+      outline: none;
+      border-color: #1a73e8;
+    }
+
+    /* ── Patient Cards Grid ── */
+    #patients-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 18px;
+    }
+    .patient-card {
+      background: #f8faff;
+      border: 1.5px solid #dde3ec;
+      border-radius: 12px;
+      padding: 18px 20px;
+      transition: box-shadow 0.2s, border-color 0.2s;
+      position: relative;
+    }
+    .patient-card:hover {
+      box-shadow: 0 4px 18px rgba(26,115,232,0.12);
+      border-color: #a8c7fa;
+    }
+    .patient-card .pid {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #1a73e8;
+      background: #e8f0fe;
+      padding: 3px 8px;
+      border-radius: 20px;
+      display: inline-block;
+      margin-bottom: 8px;
+    }
+    .patient-card h3 { font-size: 1.05rem; color: #1a202c; margin-bottom: 4px; }
+    .patient-card .meta {
+      font-size: 0.82rem;
+      color: #666;
+      display: flex;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .patient-card .meta span { display: flex; align-items: center; gap: 4px; }
+    .patient-card .complaint {
+      font-size: 0.87rem;
+      color: #333;
+      background: #fff;
+      border-left: 3px solid #1a73e8;
+      padding: 6px 10px;
+      border-radius: 0 6px 6px 0;
+      margin-bottom: 10px;
+    }
+    .patient-card .card-actions { display: flex; gap: 8px; }
+    .patient-card .card-actions button {
+      flex: 1;
+      padding: 7px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+    .btn-view   { background: #e8f0fe; color: #1a73e8; }
+    .btn-view:hover   { background: #d2e3fc; }
+    .btn-delete { background: #fce8e6; color: #c5221f; }
+    .btn-delete:hover { background: #f5c6c5; }
+
+    /* ── Modal ── */
+    .modal-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.45);
+      z-index: 1000;
+      align-items: center; justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 16px;
+      padding: 32px;
+      max-width: 560px;
+      width: 90%;
+      max-height: 85vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+      position: relative;
+      animation: slideUp 0.25s ease;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to   { transform: translateY(0);    opacity: 1; }
+    }
+    .modal .close-btn {
+      position: absolute; top: 16px; right: 18px;
+      background: none; border: none; font-size: 1.4rem;
+      cursor: pointer; color: #888; line-height: 1;
+    }
+    .modal .close-btn:hover { color: #333; }
+    .modal h2 { font-size: 1.15rem; color: #0d47a1; margin-bottom: 18px; }
+    .detail-row {
+      display: flex;
+      padding: 9px 0;
+      border-bottom: 1px solid #f0f0f0;
+      font-size: 0.9rem;
+      gap: 12px;
+    }
+    .detail-row:last-child { border-bottom: none; }
+    .detail-row .label {
+      font-weight: 600;
+      color: #555;
+      min-width: 145px;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .detail-row .value { color: #1a202c; }
+
+    /* ── Empty State ── */
+    .empty-state {
+      text-align: center;
+      padding: 50px 20px;
+      color: #888;
+    }
+    .empty-state .icon { font-size: 3rem; margin-bottom: 12px; }
+    .empty-state p { font-size: 0.95rem; }
+
+    /* ── Stats Bar ── */
+    .stats-bar {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+    .stat-card {
+      flex: 1;
+      min-width: 140px;
+      background: #fff;
+      border-radius: 12px;
+      padding: 16px 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .stat-card .stat-icon {
+      width: 42px; height: 42px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.3rem;
+    }
+    .stat-card .stat-info .num { font-size: 1.6rem; font-weight: 700; color: #1a202c; line-height: 1; }
+    .stat-card .stat-info .lbl { font-size: 0.78rem; color: #777; margin-top: 3px; }
+
+    /* ── Responsive ── */
+    @media (max-width: 640px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .form-group.full { grid-column: auto; }
+      header h1 { font-size: 1.15rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<header>
+  <div class="logo">🏥</div>
+  <div>
+    <h1>Patient Case Taking Software</h1>
+    <p>Manage and track patient medical records</p>
+  </div>
+</header>
+
+<!-- Toast Notification -->
+<div id="toast"></div>
+
+<!-- Main Modal for Patient Details -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <button class="close-btn" onclick="closeModal()">&#x2715;</button>
+    <h2>📋 Patient Details</h2>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- Stats Bar -->
+  <div class="stats-bar">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#e8f0fe;">👥</div>
+      <div class="stat-info">
+        <div class="num" id="stat-total">0</div>
+        <div class="lbl">Total Patients</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#e6f4ea;">👨</div>
+      <div class="stat-info">
+        <div class="num" id="stat-male">0</div>
+        <div class="lbl">Male</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#fce8e6;">👩</div>
+      <div class="stat-info">
+        <div class="num" id="stat-female">0</div>
+        <div class="lbl">Female</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#fff3e0;">📊</div>
+      <div class="stat-info">
+        <div class="num" id="stat-avg-age">—</div>
+        <div class="lbl">Avg Age</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('register')">➕ Register Patient</button>
+    <button class="tab-btn"        onclick="switchTab('view')">📋 View All Patients</button>
+    <button class="tab-btn"        onclick="switchTab('search')">🔍 Search Patient</button>
+  </div>
+
+  <!-- ── Tab 1: Register ── -->
+  <div id="tab-register" class="tab-panel active">
+    <div class="card">
+      <h2>➕ Register New Patient</h2>
+      <form id="register-form" novalidate>
+        <div class="form-grid">
+
+          <div class="form-group">
+            <label>Patient ID *</label>
+            <input type="text" id="reg-id" placeholder="e.g. P001" required />
+          </div>
+
+          <div class="form-group">
+            <label>Full Name *</label>
+            <input type="text" id="reg-name" placeholder="e.g. John Doe" required />
+          </div>
+
+          <div class="form-group">
+            <label>Age *</label>
+            <input type="number" id="reg-age" placeholder="e.g. 30" min="0" max="130" required />
+          </div>
+
+          <div class="form-group">
+            <label>Gender</label>
+            <select id="reg-gender">
+              <option value="">Select gender</option>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Contact Number</label>
+            <input type="tel" id="reg-contact" placeholder="e.g. 9876543210" />
+          </div>
+
+          <div class="form-group">
+            <label>Symptom Duration</label>
+            <input type="text" id="reg-duration" placeholder="e.g. 2 days" />
+          </div>
+
+          <div class="form-group full">
+            <label>Chief Complaints / Symptoms *</label>
+            <textarea id="reg-complaints" placeholder="Describe the main symptoms..."></textarea>
+          </div>
+
+          <div class="form-group full">
+            <label>Previous Medical History</label>
+            <textarea id="reg-history" placeholder="Any previous medical conditions, surgeries, etc. (or None)"></textarea>
+          </div>
+
+          <div class="form-group">
+            <label>Known Allergies</label>
+            <input type="text" id="reg-allergies" placeholder="e.g. Penicillin (or None)" />
+          </div>
+
+          <div class="form-group">
+            <label>Current Medications</label>
+            <input type="text" id="reg-medications" placeholder="e.g. Paracetamol (or None)" />
+          </div>
+
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">✅ Register Patient</button>
+          <button type="button" class="btn btn-secondary" onclick="resetForm()">🔄 Reset</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ── Tab 2: View All ── -->
+  <div id="tab-view" class="tab-panel">
+    <div class="card">
+      <h2>📋 All Patient Records</h2>
+      <div class="search-bar">
+        <input type="text" id="filter-input" placeholder="Filter by name, ID or complaint..." oninput="filterPatients()" />
+      </div>
+      <div id="patients-grid"></div>
+    </div>
+  </div>
+
+  <!-- ── Tab 3: Search ── -->
+  <div id="tab-search" class="tab-panel">
+    <div class="card">
+      <h2>🔍 Search Patient by ID</h2>
+      <div class="search-bar">
+        <input type="text" id="search-id" placeholder="Enter Patient ID..." />
+        <button class="btn btn-primary" onclick="searchById()">Search</button>
+      </div>
+      <div id="search-result"></div>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+  // ── Data Store ────────────────────────────────────────────────────────────
+  let patients = [
+    {
+      id: 'b25cs126', name: 'Yuvaraj', age: 19, gender: 'Male',
+      contact: '7801011872', complaints: 'Cold', duration: '1 day',
+      history: 'Cold', allergies: 'None', medications: 'None'
+    },
+    {
+      id: '2199', name: 'Ravi Babu', age: 47, gender: 'Male',
+      contact: '7659935373', complaints: 'Leg pain', duration: '7 days',
+      history: 'Have some sort of leg pain over a small period of time previously',
+      allergies: 'Leg allergy', medications: 'None'
+    },
+    {
+      id: 'P003', name: 'Ananya Sharma', age: 32, gender: 'Female',
+      contact: '9845012345', complaints: 'Severe headache and nausea', duration: '3 days',
+      history: 'Migraine since age 20', allergies: 'Aspirin', medications: 'Sumatriptan 50mg'
+    },
+    {
+      id: 'P004', name: 'Karan Mehta', age: 55, gender: 'Male',
+      contact: '9123456780', complaints: 'Chest tightness and shortness of breath', duration: '2 days',
+      history: 'Hypertension, diagnosed 2018', allergies: 'None', medications: 'Amlodipine 5mg'
+    },
+    {
+      id: 'P005', name: 'Priya Nair', age: 27, gender: 'Female',
+      contact: '8876543210', complaints: 'Skin rash and itching on arms', duration: '5 days',
+      history: 'Eczema as a child', allergies: 'Dust, pollen', medications: 'Cetirizine 10mg'
+    },
+    {
+      id: 'P006', name: 'Suresh Patel', age: 63, gender: 'Male',
+      contact: '7712345678', complaints: 'Joint pain in both knees', duration: '2 weeks',
+      history: 'Type 2 diabetes, osteoarthritis', allergies: 'Sulfa drugs', medications: 'Metformin 500mg, Diclofenac gel'
+    },
+    {
+      id: 'P007', name: 'Deepa Iyer', age: 41, gender: 'Female',
+      contact: '9988776655', complaints: 'Persistent cough and mild fever', duration: '4 days',
+      history: 'Asthma (mild, well controlled)', allergies: 'None', medications: 'Salbutamol inhaler (as needed)'
+    },
+    {
+      id: 'P008', name: 'Arjun Reddy', age: 24, gender: 'Male',
+      contact: '8765432109', complaints: 'Sprained right ankle after sports', duration: '1 day',
+      history: 'None', allergies: 'None', medications: 'None'
+    },
+    {
+      id: 'P009', name: 'Meena Krishnan', age: 70, gender: 'Female',
+      contact: '9001122334', complaints: 'Dizziness and loss of balance', duration: '3 days',
+      history: 'Hypertension, previous stroke (2021)', allergies: 'Penicillin', medications: 'Aspirin 75mg, Atorvastatin 20mg'
+    },
+    {
+      id: 'P010', name: 'Rahul Gupta', age: 38, gender: 'Male',
+      contact: '9876012345', complaints: 'Stomach pain and loose stools', duration: '2 days',
+      history: 'Irritable bowel syndrome', allergies: 'Lactose intolerance', medications: 'None'
+    },
+    {
+      id: 'P011', name: 'Sneha Joshi', age: 16, gender: 'Female',
+      contact: '8899001122', complaints: 'Sore throat and difficulty swallowing', duration: '2 days',
+      history: 'Recurrent tonsillitis', allergies: 'None', medications: 'None'
+    },
+    {
+      id: 'P012', name: 'Vikram Singh', age: 50, gender: 'Male',
+      contact: '7700112233', complaints: 'High blood sugar, fatigue, frequent urination', duration: '1 week',
+      history: 'Type 1 diabetes since age 12', allergies: 'None', medications: 'Insulin glargine 20 units/night'
+    }
+  ];
+
+  // ── Persistence (in-memory only, no localStorage) ─────────────────────────
+  function persist() {
+    updateStats();
+  }
+
+  // ── Stats ──────────────────────────────────────────────────────────────────
+  function updateStats() {
+    document.getElementById('stat-total').textContent  = patients.length;
+    document.getElementById('stat-male').textContent   = patients.filter(p => p.gender.toLowerCase() === 'male').length;
+    document.getElementById('stat-female').textContent = patients.filter(p => p.gender.toLowerCase() === 'female').length;
+    const avg = patients.length
+      ? Math.round(patients.reduce((s, p) => s + p.age, 0) / patients.length)
+      : '—';
+    document.getElementById('stat-avg-age').textContent = avg;
+  }
+
+  // ── Tab Switching ──────────────────────────────────────────────────────────
+  function switchTab(name) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    event.currentTarget.classList.add('active');
+    if (name === 'view') renderGrid(patients);
+    if (name === 'search') document.getElementById('search-result').innerHTML = '';
+  }
+
+  // ── Toast ──────────────────────────────────────────────────────────────────
+  let toastTimer;
+  function showToast(msg, type = 'success') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'show ' + type;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.className = '', 3000);
+  }
+
+  // ── Register Form ──────────────────────────────────────────────────────────
+  document.getElementById('register-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+
+    const id          = document.getElementById('reg-id').value.trim();
+    const name        = document.getElementById('reg-name').value.trim();
+    const age         = parseInt(document.getElementById('reg-age').value.trim());
+    const gender      = document.getElementById('reg-gender').value || 'Not specified';
+    const contact     = document.getElementById('reg-contact').value.trim() || 'N/A';
+    const complaints  = document.getElementById('reg-complaints').value.trim();
+    const duration    = document.getElementById('reg-duration').value.trim() || 'N/A';
+    const history     = document.getElementById('reg-history').value.trim() || 'None';
+    const allergies   = document.getElementById('reg-allergies').value.trim() || 'None';
+    const medications = document.getElementById('reg-medications').value.trim() || 'None';
+
+    if (!id)   return showToast('Patient ID cannot be empty.', 'error');
+    if (!name) return showToast('Patient name cannot be empty.', 'error');
+    if (isNaN(age) || age < 0 || age > 130)
+               return showToast('Please enter a valid age (0–130).', 'error');
+    if (!complaints) return showToast('Chief complaints cannot be empty.', 'error');
+
+    if (patients.find(p => p.id.toLowerCase() === id.toLowerCase()))
+      return showToast('A patient with this ID already exists.', 'error');
+
+    patients.push({ id, name, age, gender, contact, complaints, duration, history, allergies, medications });
+    persist();
+    showToast(`Patient "${name}" registered successfully!`);
+    resetForm();
+  });
+
+  function resetForm() {
+    document.getElementById('register-form').reset();
+  }
+
+  // ── Render Patient Cards ───────────────────────────────────────────────────
+  function renderGrid(list) {
+    const grid = document.getElementById('patients-grid');
+    if (list.length === 0) {
+      grid.innerHTML = `
+        <div class="empty-state">
+          <div class="icon">🏥</div>
+          <p>No patient records found.</p>
+        </div>`;
+      return;
+    }
+
+    grid.innerHTML = list.map(p => `
+      <div class="patient-card">
+        <span class="pid">${esc(p.id)}</span>
+        <h3>${esc(p.name)}</h3>
+        <div class="meta">
+          <span>🎂 ${p.age} yrs</span>
+          <span>${p.gender === 'Male' ? '👨' : p.gender === 'Female' ? '👩' : '🧑'} ${esc(p.gender)}</span>
+          <span>📞 ${esc(p.contact)}</span>
+        </div>
+        <div class="complaint">🩺 ${esc(p.complaints)}</div>
+        <div class="card-actions">
+          <button class="btn-view"   onclick="viewPatient('${esc(p.id)}')">👁 View Details</button>
+          <button class="btn-delete" onclick="deletePatient('${esc(p.id)}')">🗑 Delete</button>
+        </div>
+      </div>`).join('');
+  }
+
+  function filterPatients() {
+    const q = document.getElementById('filter-input').value.toLowerCase();
+    renderGrid(patients.filter(p =>
+      p.id.toLowerCase().includes(q) ||
+      p.name.toLowerCase().includes(q) ||
+      p.complaints.toLowerCase().includes(q)
+    ));
+  }
+
+  // ── View Patient Modal ─────────────────────────────────────────────────────
+  function viewPatient(id) {
+    const p = patients.find(p => p.id.toLowerCase() === id.toLowerCase());
+    if (!p) return;
+
+    const rows = [
+      ['Patient ID',        p.id],
+      ['Full Name',         p.name],
+      ['Age',               p.age + ' years'],
+      ['Gender',            p.gender],
+      ['Contact',           p.contact],
+      ['Chief Complaints',  p.complaints],
+      ['Duration',          p.duration],
+      ['Medical History',   p.history],
+      ['Allergies',         p.allergies],
+      ['Medications',       p.medications],
+    ];
+
+    document.getElementById('modal-body').innerHTML = rows.map(([label, val]) => `
+      <div class="detail-row">
+        <span class="label">${label}</span>
+        <span class="value">${esc(String(val))}</span>
+      </div>`).join('');
+
+    document.getElementById('modal-overlay').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('modal-overlay').classList.remove('open');
+  }
+
+  document.getElementById('modal-overlay').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+
+  // ── Delete ─────────────────────────────────────────────────────────────────
+  function deletePatient(id) {
+    const p = patients.find(p => p.id.toLowerCase() === id.toLowerCase());
+    if (!p) return;
+    if (!confirm(`Delete patient record for "${p.name}" (${p.id})? This cannot be undone.`)) return;
+    patients = patients.filter(pt => pt.id.toLowerCase() !== id.toLowerCase());
+    persist();
+    renderGrid(patients);
+    showToast(`Patient "${p.name}" deleted.`, 'error');
+  }
+
+  // ── Search by ID ───────────────────────────────────────────────────────────
+  function searchById() {
+    const id = document.getElementById('search-id').value.trim();
+    const result = document.getElementById('search-result');
+    if (!id) { result.innerHTML = ''; return; }
+
+    const p = patients.find(p => p.id.toLowerCase() === id.toLowerCase());
+    if (!p) {
+      result.innerHTML = `
+        <div class="empty-state">
+          <div class="icon">🔍</div>
+          <p>No patient found with ID "<strong>${esc(id)}</strong>".</p>
+        </div>`;
+      return;
+    }
+
+    result.innerHTML = `
+      <div class="patient-card" style="max-width:420px; margin-top:4px;">
+        <span class="pid">${esc(p.id)}</span>
+        <h3>${esc(p.name)}</h3>
+        <div class="meta">
+          <span>🎂 ${p.age} yrs</span>
+          <span>${p.gender === 'Male' ? '👨' : p.gender === 'Female' ? '👩' : '🧑'} ${esc(p.gender)}</span>
+          <span>📞 ${esc(p.contact)}</span>
+        </div>
+        <div class="complaint">🩺 ${esc(p.complaints)}</div>
+        <div class="card-actions">
+          <button class="btn-view" onclick="viewPatient('${esc(p.id)}')">👁 Full Details</button>
+        </div>
+      </div>`;
+  }
+
+  document.getElementById('search-id').addEventListener('keydown', e => {
+    if (e.key === 'Enter') searchById();
+  });
+
+  // ── XSS-safe escape ────────────────────────────────────────────────────────
+  function esc(str) {
+    return String(str)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;').replace(/"/g,'&quot;')
+      .replace(/'/g,'&#39;');
+  }
+
+  // ── Init ───────────────────────────────────────────────────────────────────
+  updateStats();
+</script>
+</body>
+</html>
